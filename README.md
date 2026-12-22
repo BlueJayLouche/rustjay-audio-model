@@ -7,6 +7,7 @@ data drive (`/Volumes/Vid_archive/ColdStore/rustjay-audio-model/`), never in git
 | Script | What it does |
 |---|---|
 | `render.py SONG.toml OUT [--seed N] [--bpm X]` | outline song → `.dawproject` → transit: mix and stems (24-bit FLAC, 48 kHz) and `labels.json` |
+| `render.py --train OUT FIRST COUNT` | `outline.py --random` songs, one per seed, each at a seeded tempo from 110 to 175 BPM; a rerun skips finished ones |
 | `score.py LABELS.json BEATS.csv` | the engine tracker's beats (`cargo run -p rustjay-audio --release --example listen -- --file mix.f32 48000`) against the labels, per section |
 
 `python3 render.py --check` and `python3 score.py --check` are the self-checks.
@@ -28,7 +29,8 @@ track it adds. Each choice is recorded in `labels.json` under `render`.
   mix before the master.
 - **Track ids come from a first pass** that opens the project, adds the master and saves: transit's
   ids follow the import's own (the master is not track 8 of 8).
-- About 4.5× real time: 54 s for a 232 s song, 230 MB of FLAC.
+- About 3.5–4.5× real time: 54 s for a 232 s song, 230–260 MB of FLAC.
+- Every random song shares outline's one arrangement (four-on-the-floor kick); Slakh brings the other genres.
 
 ## Labels
 

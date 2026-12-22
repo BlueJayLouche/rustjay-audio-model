@@ -2,6 +2,7 @@
 """Render an outline song to a mix, stems and exact labels with transit-cli.
 
     render.py SONG.toml OUT_DIR [--seed N] [--bpm X]   one render (OUT_DIR must not exist)
+    render.py --train OUT FIRST COUNT                  COUNT outline --random songs from seed FIRST, at 110-175 BPM
     render.py --check                                  renders 4 bars and checks the labels against the audio
 
 transit's .dawproject import brings in notes, tempo and markers but no devices (transit K117), so
@@ -160,6 +161,20 @@ def render(toml, out, seed=0, bpm=None):
     return labels
 
 
+def train(out, first, count):
+    """outline's random songs, one per seed, each at a random tempo; a rerun skips finished ones."""
+    out = Path(out).resolve()
+    for seed in range(first, first + count):
+        dest = out / f"train-{seed:05d}"
+        if (dest / "labels.json").exists():
+            continue
+        shutil.rmtree(dest, ignore_errors=True)  # a render cut off half-way starts over
+        with tempfile.TemporaryDirectory() as tmp:
+            subprocess.run([sys.executable, OUTLINE, "--random", str(seed)], cwd=tmp, check=True, capture_output=True)
+            render(Path(tmp) / f"random-{seed}.toml", dest, seed=seed, bpm=random.Random(seed).randint(110, 175))
+        print(dest.name, flush=True)
+
+
 def check():
     """Every drum hit in a stem is its sample, placed where its label says, within a millisecond."""
     section = 'bars = 2\nfill = false\nplay = ["kick", "clap", "hats", "bass"]\n'
@@ -207,6 +222,8 @@ if __name__ == "__main__":
     a = sys.argv[1:]
     if a == ["--check"]:
         check()
+    elif a[:1] == ["--train"] and len(a) == 4:
+        train(a[1], int(a[2]), int(a[3]))
     elif len(a) >= 2:
         opt = dict(zip(a[2::2], a[3::2]))
         render(a[0], a[1], seed=int(opt.get("--seed", 0)), bpm=opt.get("--bpm"))

@@ -52,7 +52,7 @@ from its note (spread 0.02 ms).
 `slakh/slakh2100_flac_redux` on the drive is the redux release: duplicated MIDI moved to `omitted`, leaving 1289 train, 270 validation and 151 test tracks, 118 hours. Mixes are mono 16-bit at 44.1 kHz.
 
 `slakh/labels/<split>/<track>.json`:
-- **Beats and downbeats** come from `all_src.mid`'s tempo map and time signatures: a beat on every 1/denominator note, a downbeat on every bar. 1375 tracks are 4/4 throughout; 1118 have one tempo, with a median of 107 BPM.
+- **Beats and downbeats** come from the stem MIDIs' tempo map and time signatures (not `all_src.mid`'s, which is off the audio on 874 tracks): a beat on every 1/denominator note, a downbeat on every bar. 1375 tracks are 4/4 throughout; 1196 have one tempo, with a median of 110 BPM.
 - **Onsets** are the MIDI note-ons of the stems the mix renders (`audio_rendered`):
   - Kick: drum notes 35–36;
   - Clap (snare and clap): 37–40;
@@ -68,8 +68,8 @@ from its note (spread 0.02 ms).
 
 | Test tracks | Beat F | Acc1 | Acc2 | Downbeat F | Kick F (P / R) | Snare+clap F (P / R) | Hats F (P / R) |
 |---|---|---|---|---|---|---|---|
-| all 151 | 0.726 | 0.637 | 0.920 | 0.442 | 0.24 (0.15 / 0.68) | 0.28 (0.19 / 0.72) | 0.56 (0.50 / 0.73) |
-| 78 in 4/4, one tempo, with drums | 0.751 | 0.652 | 0.970 | 0.458 | 0.28 (0.18 / 0.76) | 0.31 (0.21 / 0.80) | 0.62 (0.57 / 0.78) |
+| all 151 | 0.763 | 0.647 | 0.934 | 0.478 | 0.28 (0.18 / 0.80) | 0.34 (0.23 / 0.89) | 0.68 (0.61 / 0.89) |
+| 81 in 4/4, one tempo, with drums | 0.777 | 0.664 | 0.970 | 0.487 | 0.30 (0.19 / 0.83) | 0.35 (0.23 / 0.91) | 0.70 (0.64 / 0.88) |
 
 The band stand-ins' onsets are imprecise on real arrangements: the Kick band fires on bass and toms too.
 

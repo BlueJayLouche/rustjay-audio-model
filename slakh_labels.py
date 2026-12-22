@@ -4,8 +4,10 @@
     slakh_labels.py DIR OUT_DIR    every <split>/<track> under DIR to OUT_DIR/<split>/<track>.json
     slakh_labels.py --check
 
-Beats and downbeats come from `all_src.mid`'s tempo map and time signatures: a beat on every
-1/denominator note, a downbeat on every bar. Onsets are note-ons in the stems the mix renders
+Beats and downbeats come from the stem MIDIs' tempo map and time signatures (every track's stems
+share one): a beat on every 1/denominator note, a downbeat on every bar. Not `all_src.mid`'s: on 874
+of the 1710 tracks it differs from the stems', the mix is rendered from the stems, and its first
+tempo at tick 15232 (or a multiple) put labels seconds off the audio. Onsets are note-ons in the stems the mix renders
 (`audio_rendered` in metadata.yaml):
 
 - Kick: drum notes 35-36.
@@ -13,7 +15,7 @@ Beats and downbeats come from `all_src.mid`'s tempo map and time signatures: a b
 - Hats: 42, 44, 46. (43 and 45 are toms.)
 - Bass: every note of an `inst_class: Bass` stem.
 
-Times are MIDI times; Slakh renders the mix from the MIDI from time 0.
+Times are MIDI times; Slakh renders the mix from the stem MIDIs from time 0.
 """
 import bisect
 import json
@@ -103,7 +105,7 @@ def stems(meta):
 
 
 def labels(track, seconds):
-    division, _, tempos, meters = midi(track / "all_src.mid")
+    division, _, tempos, meters = midi(sorted((track / "MIDI").glob("*.mid"))[0])
     sec = clock(division, tempos)
     beats, downbeats, onsets = [], [], {k: [] for k in [*CLASSES, "Bass"]}
     # Beats: walk the bars meter by meter, each beat one 1/den note.
@@ -123,7 +125,7 @@ def labels(track, seconds):
         if m.get("audio_rendered") != "true" or not mid.exists():
             continue
         d, notes, _, _ = midi(mid)
-        assert d == division, f"{mid}: {d} ticks a quarter, all_src.mid {division}"
+        assert d == division, f"{mid}: {d} ticks a quarter, the first stem {division}"
         for tick, note in notes:
             t = round(sec(tick), 6)
             if t > seconds:
@@ -157,7 +159,7 @@ def one(track, out):
 def main(root, out_dir):
     jobs = [(t, Path(out_dir) / t.parent.name / f"{t.name}.json")
             for split in ("train", "validation", "test") for t in sorted((Path(root) / split).iterdir())
-            if (t / "all_src.mid").exists()]
+            if (t / "MIDI").is_dir()]
     todo = [j for j in jobs if not j[1].exists()]
     with ProcessPoolExecutor() as ex:
         list(ex.map(one, *zip(*todo))) if todo else None
@@ -173,6 +175,8 @@ def check():
     def song(*tracks):
         return b"MThd" + struct.pack(">IHHH", 6, 1, len(tracks), 96) + b"".join(tracks)
     tempo = lambda us: b"\xff\x51\x03" + us.to_bytes(3, "big")
+    # all_src.mid as Slakh's often is: its first tempo at tick 15232, so it must not be the clock.
+    decoy = track([(15232, tempo(500_000))])
     # Tempo track: 120 BPM, 3/4; after one bar (288 ticks) 60 BPM and 4/4.
     conductor = track([(0, tempo(500_000)), (0, b"\xff\x58\x04\x03\x02\x18\x08"),
                        (0, b"\xff\x51\x05\x7f\xff\xff\xff\xff"),  # malformed: ignored
@@ -186,7 +190,7 @@ def check():
     with tempfile.TemporaryDirectory() as d:
         t = Path(d)
         (t / "MIDI").mkdir()
-        (t / "all_src.mid").write_bytes(song(conductor, drums, bass))
+        (t / "all_src.mid").write_bytes(song(decoy, drums, bass))
         (t / "MIDI" / "S00.mid").write_bytes(song(conductor, drums))
         (t / "MIDI" / "S01.mid").write_bytes(song(conductor, bass))
         (t / "MIDI" / "S02.mid").write_bytes(song(conductor, unheard))

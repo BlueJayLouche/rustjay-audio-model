@@ -42,7 +42,11 @@ from its note (spread 0.02 ms).
 | Set | Drums | Use |
 |---|---|---|
 | train | Bitwig factory one-shots (`Bitwig Drum Machines/{Kicks,Claps,Hi Hats}`) | training |
-| eval | two CC0 kits, never in training | regression numbers, published with labels |
+| eval | two CC0 Freesound kits, never in training: `eval-kits.csv` (basic01: spaghettiSFX's Basic Drum Sample Pack 01; cr78: oceansonmars' CR78 Drum Kit, its snares on the Clap track) | regression numbers, published with labels |
 
 Bitwig's samples are licensed for music made with them, not for redistribution: train renders stay
 on the drive.
+
+An eval render takes its kit from `KITS`, a folder with `Kicks/`, `Claps/` and `Hi Hats/`:
+
+    KITS=.../kits-eval/basic01 python3 render.py song.toml out --seed 1

@@ -8,6 +8,7 @@ data drive (`/Volumes/Vid_archive/ColdStore/rustjay-audio-model/`), never in git
 |---|---|
 | `render.py SONG.toml OUT [--seed N] [--bpm X]` | outline song → `.dawproject` → transit: mix and stems (24-bit FLAC, 48 kHz) and `labels.json` |
 | `render.py --train OUT FIRST COUNT` | `outline.py --random` songs, one per seed, each at a seeded tempo from 110 to 175 BPM; a rerun skips finished ones |
+| `fetch_slakh.py DIR` | Slakh2100 from Zenodo in 8 parallel byte ranges (Zenodo serves ~150 kB/s a connection), md5-checked and unpacked; a rerun resumes |
 | `score.py LABELS.json BEATS.csv` | the engine tracker's beats (`cargo run -p rustjay-audio --release --example listen -- --file mix.f32 48000`) against the labels, per section |
 
 `python3 render.py --check` and `python3 score.py --check` are the self-checks.
@@ -52,3 +53,9 @@ on the drive.
 An eval render takes its kit from `KITS`, a folder with `Kicks/`, `Claps/` and `Hi Hats/`:
 
     KITS=.../kits-eval/basic01 python3 render.py song.toml out --seed 1
+
+## Credits
+
+Slakh2100: E. Manilow, G. Wichern, P. Seetharaman and J. Le Roux, "Cutting Music Source Separation Some
+Slakh: A Dataset to Study the Impact of Training Data Quality and Quantity", WASPAA 2019.
+<https://zenodo.org/records/4599666>, CC BY 4.0.

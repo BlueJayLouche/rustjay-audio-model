@@ -13,11 +13,13 @@ Python, plus `ffmpeg` and a release build of transit's `transit-cli`. The script
 | `score.py LABELS.json BEATS.csv` | the engine tracker's beats (`cargo run -p rustjay-audio --release --example listen -- --file mix.f32 48000`) against the labels, per section |
 | `features.py AUDIO OUT.npy` | the engine's log-mel (80 bands, 100 fps, float16 `(frames, 80)`), at the file's own rate; `--slakh DIR OUT_DIR` caches every Slakh mix |
 | `slakh_labels.py DIR OUT_DIR` | Slakh2100 labels in the renders' `labels.json` form |
+| `train.py OUT_DIR [STEPS]` | the activation model (numpy and torch, inline: `uv run --script`); `--eval CKPT [DB]` scores a checkpoint |
 
 The self-checks:
 - `python3 render.py --check`;
 - `python3 score.py --check`;
 - `python3 slakh_labels.py --check`;
+- `uv run --script train.py --check` (causality, targets, gain, crops, the validation path);
 - `uv run --script features.py --check LISTEN`, where `LISTEN` is a release build of the engine's `listen` example. It compares against the engine's own log-mel (`listen --mel`) at 44.1 and 48 kHz: the max difference is 1e-5, and a one-sample frame shift reads 0.016.
 
 ## Renders
@@ -72,6 +74,35 @@ from its note (spread 0.02 ms).
 | 81 in 4/4, one tempo, with drums | 0.777 | 0.664 | 0.970 | 0.487 | 0.30 (0.19 / 0.83) | 0.35 (0.23 / 0.91) | 0.70 (0.64 / 0.88) |
 
 The band stand-ins' onsets are imprecise on real arrangements: the Kick band fires on bass and toms too.
+
+## Model
+
+`train.py` is AUDIO_ML's causal CNN and GRU: 135k parameters and six heads (beat, downbeat, kick, snare+clap, hats, bass). It trains on Slakh train plus the train renders, on MPS: 8000 steps in about 45 minutes. The checkpoint is `runs/r3c/best.pt` on the data drive.
+
+Per-head F from peaks in its activations (thresholds tuned on validation), over the tracks with labels for that head:
+
+| | Beat | Downbeat | Kick | Snare+clap | Hats | Bass |
+|---|---|---|---|---|---|---|
+| Slakh test: DSP (e9430fb) | 0.763* | 0.478* | 0.289 | 0.354 | 0.703 | – |
+| Slakh test: model | 0.713 | 0.402 | 0.791 | 0.674 | 0.758 | 0.696 |
+| Slakh test: model, input −20 dB | 0.759 | 0.418 | 0.813 | 0.709 | 0.749 | 0.690 |
+| eval renders: DSP (e9430fb) | 0.773* | – | 0.696 | 0.342 | 0.657 | – |
+| eval renders: model | 0.679 | 0.307 | 0.730 | 0.327 | 0.703 | 0.571 |
+| eval renders: model, input −20 dB | 0.813 | 0.375 | 0.804 | 0.327 | 0.727 | 0.504 |
+
+\* The DSP's beats come from its full tracker; the model's are raw activation peaks. A fair beat comparison runs the activations through the tracker (M2).
+
+How it got there (validation mean of the six heads):
+
+| Run | Validation mean |
+|---|---|
+| r1: labels timed by `all_src.mid` | 0.475 |
+| r2: fixed labels | 0.559 |
+| A: r2 + weight averaging (EMA) | 0.537 |
+| B: A + the target a frame later, where the window sees the onset | 0.680 (snare F 0.67 → 0.43 at −20 dB) |
+| C: B + a random level per crop, −24 to +6 dB | 0.664 (no loss at −20 dB) |
+
+C was chosen.
 
 ## Sets
 

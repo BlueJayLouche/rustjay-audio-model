@@ -118,7 +118,7 @@ within 0.01.
 
 | Set | Drums | Use |
 |---|---|---|
-| train | Bitwig factory one-shots: renders 1–60 `Bitwig Drum Machines/{Kicks,Claps,Hi Hats}`, 61–180 `kits.py`'s pool, which adds `Classic Drum Machines` (13 machines, no CR-78) | training |
+| train | Bitwig factory one-shots: renders 1–60 `Bitwig Drum Machines/{Kicks,Claps,Hi Hats}`, 61–180 `kits.py`'s pool, which adds `Classic Drum Machines` (13 machines, none named as a CR-78) | training |
 | eval | two CC0 Freesound kits, never in training: `eval-kits.csv` (basic01: spaghettiSFX's Basic Drum Sample Pack 01; cr78: oceansonmars' CR78 Drum Kit, its snares on the Clap track) | regression numbers, published with labels |
 
 Bitwig's samples are licensed for music made with them, not for redistribution: train renders stay

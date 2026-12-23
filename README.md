@@ -128,6 +128,11 @@ An eval render takes its kit from `KITS`, a folder with `Kicks/`, `Claps/` and `
 
     KITS=.../kits-eval/basic01 python3 render.py song.toml out --seed 1
 
+The eval songs' seeds: proggy 1, dolla-inspired 2, crawdady 4, bass-grooves 5, knife-inspired 8. Knife-inspired
+was seed 3 until 2026-12-24 (in `renders-eval-retired/`): its bass was noise (FM, timbre 91, spectral flatness
+0.57), the loudest track, 12 dB over the CR78 kick. Seed 8 is the first from 6 whose synth stems all read under
+0.3, chosen on the stems before any scoring.
+
 The engine's `cargo xtask beat-eval DIR` scores the eval set in this form, which pins each file's
 blake3 hash: each mix as a mono 16-bit WAV, (L+R)/2, beside its labels. On the data drive:
 

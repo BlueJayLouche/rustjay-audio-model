@@ -39,7 +39,7 @@ ROOT = Path("/Volumes/Vid_archive/ColdStore/rustjay-audio-model")
 SLAKH = ROOT / "slakh"
 CROP, BATCH, RENDER_SHARE = 800, 32, 0.25
 OFFSETS = ((0, 0.5), (1, 1.0), (2, 0.5))  # (rows after the event's first frame, target)
-GAIN_DB = (-24.0, 6.0)
+GAIN_DB = (-24.0, 18.0)  # mastered music runs to ~-7 dBFS, 13 dB over Slakh's mixes
 # Peak picking: the refractory per head, in frames.
 GAP = {"beat": 25, "downbeat": 100, "kick": 5, "snare": 5, "hats": 3, "bass": 5}
 DEV_RENDERS = ["bass-grooves-s1", "crawdady-s1", "dolla-inspired-s1", "knife-inspired-s1",

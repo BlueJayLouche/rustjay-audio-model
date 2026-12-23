@@ -9,6 +9,7 @@ Python, plus `ffmpeg` and a release build of transit's `transit-cli`. The script
 |---|---|
 | `render.py SONG.toml OUT [--seed N] [--bpm X]` | outline song → `.dawproject` → transit: mix and stems (24-bit FLAC, 48 kHz) and `labels.json` |
 | `render.py --train OUT FIRST COUNT` | `outline.py --random` songs, one per seed, each at a seeded tempo from 110 to 175 BPM; a rerun skips finished ones |
+| `kits.py OUT` | the train renders' drum pool: Bitwig's `Drum Machines` and `Classic Drum Machines` one-shots, linked into `Kicks/`, `Claps/` and `Hi Hats/` for `KITS` |
 | `fetch_slakh.py DIR` | Slakh2100 from Zenodo in 8 parallel byte ranges (Zenodo serves ~150 kB/s a connection), md5-checked and unpacked; a rerun resumes |
 | `score.py LABELS.json BEATS.csv` | the engine tracker's beats (`cargo run -p rustjay-audio --release --example listen -- --file mix.f32 48000`) against the labels, per section |
 | `features.py AUDIO OUT.npy` | the engine's log-mel (80 bands, 100 fps, float16 `(frames, 80)`), at the file's own rate; `--slakh DIR OUT_DIR` caches every Slakh mix |
@@ -78,20 +79,24 @@ The band stand-ins' onsets are imprecise on real arrangements: the Kick band fir
 
 ## Model
 
-`train.py` is AUDIO_ML's causal CNN and GRU: 135k parameters and six heads (beat, downbeat, kick, snare+clap, hats, bass). It trains on Slakh train plus the train renders, on MPS: 8000 steps in about 45 minutes. The checkpoint is `runs/r3c/best.pt` on the data drive.
+`train.py` is AUDIO_ML's causal CNN and GRU: 135k parameters and six heads (beat, downbeat, kick, snare+clap, hats, bass). It trains on Slakh train plus the train renders, on MPS: 8000 steps in about 45 minutes. The checkpoint is `runs/r4/best.pt` on the data drive.
 
 Per-head F from peaks in its activations (thresholds tuned on validation), over the tracks with labels for that head:
 
 | | Beat | Downbeat | Kick | Snare+clap | Hats | Bass |
 |---|---|---|---|---|---|---|
 | Slakh test: DSP (e9430fb) | 0.763* | 0.478* | 0.289 | 0.354 | 0.703 | – |
-| Slakh test: model | 0.713 | 0.402 | 0.791 | 0.674 | 0.758 | 0.696 |
-| Slakh test: model, input −20 dB | 0.759 | 0.418 | 0.813 | 0.709 | 0.749 | 0.690 |
+| Slakh test: model | 0.730 | 0.392 | 0.793 | 0.661 | 0.758 | 0.682 |
+| Slakh test: model, input −20 dB | 0.735 | 0.400 | 0.810 | 0.672 | 0.754 | 0.665 |
+| Slakh test: model, input +12 dB | 0.721 | 0.383 | 0.776 | 0.645 | 0.754 | 0.673 |
 | eval renders: DSP (e9430fb) | 0.773* | – | 0.696 | 0.342 | 0.657 | – |
-| eval renders: model | 0.679 | 0.307 | 0.730 | 0.327 | 0.703 | 0.571 |
-| eval renders: model, input −20 dB | 0.813 | 0.375 | 0.804 | 0.327 | 0.727 | 0.504 |
+| eval renders: model | 0.816 | 0.372 | 0.864 | 0.301 | 0.746 | 0.596 |
+| eval renders: model, input −20 dB | 0.812 | 0.402 | 0.892 | 0.265 | 0.715 | 0.540 |
+| eval renders: model, input +12 dB | 0.793 | 0.359 | 0.824 | 0.282 | 0.712 | 0.585 |
 
-\* The DSP's beats come from its full tracker; the model's are raw activation peaks. A fair beat comparison runs the activations through the tracker (M2).
+\* The DSP's beats come from its full tracker; the model's are raw activation peaks. Through the engine's
+tracker (`listen --ml`), the model's beat F is 0.726 on Slakh test (downbeat 0.459) and 0.911 on the eval
+renders.
 
 How it got there (validation mean of the six heads):
 
@@ -102,14 +107,18 @@ How it got there (validation mean of the six heads):
 | A: r2 + weight averaging (EMA) | 0.537 |
 | B: A + the target a frame later, where the window sees the onset | 0.680 (snare F 0.67 → 0.43 at −20 dB) |
 | C: B + a random level per crop, −24 to +6 dB | 0.664 (no loss at −20 dB) |
+| D (r4): C + levels to +18 dB, and renders 61–180 from `kits.py`'s pool | 0.659 |
 
-C was chosen.
+D replaced C. Validation ties them, and D holds up better above 0 dB, where mastered music sits. Through
+the engine's tracker it locks onto the CR78 eval renders C missed (eval renders' beat F 0.695 → 0.911),
+but that weakness was found on the eval set, so this number is optimistic. On Slakh test, C and D are
+within 0.01.
 
 ## Sets
 
 | Set | Drums | Use |
 |---|---|---|
-| train | Bitwig factory one-shots (`Bitwig Drum Machines/{Kicks,Claps,Hi Hats}`) | training |
+| train | Bitwig factory one-shots: renders 1–60 `Bitwig Drum Machines/{Kicks,Claps,Hi Hats}`, 61–180 `kits.py`'s pool, which adds `Classic Drum Machines` (13 machines, no CR-78) | training |
 | eval | two CC0 Freesound kits, never in training: `eval-kits.csv` (basic01: spaghettiSFX's Basic Drum Sample Pack 01; cr78: oceansonmars' CR78 Drum Kit, its snares on the Clap track) | regression numbers, published with labels |
 
 Bitwig's samples are licensed for music made with them, not for redistribution: train renders stay

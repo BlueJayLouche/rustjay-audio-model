@@ -14,6 +14,7 @@ Python, plus `ffmpeg` and a release build of transit's `transit-cli`. The script
 | `features.py AUDIO OUT.npy` | the engine's log-mel (80 bands, 100 fps, float16 `(frames, 80)`), at the file's own rate; `--slakh DIR OUT_DIR` caches every Slakh mix |
 | `slakh_labels.py DIR OUT_DIR` | Slakh2100 labels in the renders' `labels.json` form |
 | `train.py OUT_DIR [STEPS]` | the activation model (numpy and torch, inline: `uv run --script`); `--eval CKPT [DB]` scores a checkpoint |
+| `export.py CKPT OUT_DIR` | a checkpoint as the engine's `beat.bin` (BatchNorm folded) and `golden.bin` (400 frames for its parity test) |
 
 The self-checks:
 - `python3 render.py --check`;

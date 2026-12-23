@@ -128,6 +128,13 @@ An eval render takes its kit from `KITS`, a folder with `Kicks/`, `Claps/` and `
 
     KITS=.../kits-eval/basic01 python3 render.py song.toml out --seed 1
 
+The engine's `cargo xtask beat-eval DIR` scores the eval set in this form, which pins each file's
+blake3 hash: each mix as a mono 16-bit WAV, (L+R)/2, beside its labels. On the data drive:
+
+    for d in renders-eval/*/; do n=$(basename $d)
+      ffmpeg -v error -i $d/mix.flac -ac 1 -c:a pcm_s16le -bitexact evalset/$n.wav
+      cp $d/labels.json evalset/$n.json; done
+
 ## Credits
 
 Slakh2100: E. Manilow, G. Wichern, P. Seetharaman and J. Le Roux, "Cutting Music Source Separation Some

@@ -13,6 +13,10 @@ Frames are 1024 samples (Hann) every round(rate / 100) samples, the first one af
 (the window before the input is zeros). Each is 80 bands of ln(1 + mel(|X|)), the mel bank built for
 the file's rate. Saved as float16 (frames, 80); the model's positive frame-to-frame difference is
 computed when training reads them.
+
+The engine's frame is 1024 samples only at 44.1 and 48 kHz, which is all of this repo's audio
+(Slakh, the renders). At other rates it scales to 21-32 ms (`window_len` in the engine's
+analysis.rs), so features made here at those rates wouldn't match it.
 """
 import math
 import os
